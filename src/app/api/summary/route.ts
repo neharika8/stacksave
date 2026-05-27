@@ -1,12 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk";
-
-const anthropic =
-  new Anthropic({
-    apiKey:
-      process.env
-        .ANTHROPIC_API_KEY ||
-      "",
-  });
+import { NextResponse } from "next/server";
 
 export async function POST(
   req: Request
@@ -34,45 +26,56 @@ ${JSON.stringify(audit)}
 `;
 
     const response =
-      await anthropic.messages.create(
+      await fetch(
+        "https://api.anthropic.com/v1/messages",
         {
-          model:
-            "claude-3-5-sonnet-20241022",
+          method: "POST",
 
-          max_tokens: 200,
+          headers: {
+            "Content-Type":
+              "application/json",
 
-          messages: [
-            {
-              role: "user",
+            "x-api-key":
+              process.env
+                .ANTHROPIC_API_KEY || "",
 
-              content:
-                prompt,
-            },
-          ],
+            "anthropic-version":
+              "2023-06-01",
+          },
+
+          body: JSON.stringify({
+            model:
+              "claude-3-5-sonnet-20241022",
+
+            max_tokens: 200,
+
+            messages: [
+              {
+                role: "user",
+
+                content:
+                  prompt,
+              },
+            ],
+          }),
         }
       );
 
-    const content =
-      response.content[0];
+    const data =
+      await response.json();
 
-    if (
-      content.type === "text"
-    ) {
-      return Response.json({
-        summary:
-          content.text,
-      });
-    }
-
-    throw new Error(
-      "No summary generated"
-    );
+    return NextResponse.json({
+      summary:
+        data?.content?.[0]
+          ?.text ||
+        "Your AI stack shows optimization opportunities.",
+    });
   } catch (error) {
     console.error(error);
 
-    return Response.json({
+    return NextResponse.json({
       summary:
-        "Your AI stack shows moderate optimization opportunities across subscription planning, seat allocation, and vendor consolidation. Several tools appear oversized for current usage patterns, and additional savings may be available through lower-cost plans or startup credit programs. Overall spend efficiency is healthy, though targeted adjustments could reduce recurring monthly costs while maintaining operational capability.",
+        "Your AI stack shows moderate optimization opportunities across subscription planning, seat allocation, and vendor consolidation.",
     });
   }
 }
